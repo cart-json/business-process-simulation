@@ -1,0 +1,11 @@
+venv/
+.venv/
+__pycache__/
+event_logs/*.xes
+event_logs/*.pkl
+*/models/
+*/output/
+Agentsim/real_event_logs/
+Agentsim/simulated_data/
+Agentsim/repo/
+*_backup/
