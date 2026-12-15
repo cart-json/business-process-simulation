@@ -118,6 +118,7 @@ def create_dfas_mask(rules, dfas, act_next, vocab_size):
     return reject_mask.float().cpu()
 
 
+# retrains controll flow transformer, with rules creating additional loss
 def run_training_rules(log, only_workflow_acts, dropped_case_attr, threshold):
     models_directory = 'models/' + log.lower() + ('_w' if only_workflow_acts else '')
     os.makedirs(models_directory, exist_ok=True)

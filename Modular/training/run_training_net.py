@@ -14,7 +14,7 @@ from run_training import run_training, prepare_data, search, IGNORE
 from EnhancedPN import EnhancedPN
 
                         
-
+# retrains controll flow transformer, with net mask as additional input
 def run_training_net(log, only_workflow_acts, dropped_case_attr, N):
     models_directory = 'models/' + log.lower() + ('_w' if only_workflow_acts else '')
     os.makedirs(models_directory, exist_ok=True)

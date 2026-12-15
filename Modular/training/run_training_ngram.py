@@ -14,6 +14,7 @@ import pickle
 from run_training import run_training, load_log, BOS, EOS
         
 
+# collects activities after each observed ngram
 def run_training_ngram(log, only_workflow_acts, dropped_case_attr, N):
     models_directory = 'models/' + log.lower() + ('_w' if only_workflow_acts else '')
 
