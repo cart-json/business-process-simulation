@@ -42,6 +42,7 @@ def normal_dist_per_act(df_logs, column):
 
     return distributions
 
+#discoveres the net, branching frequencies, time distributions, roles and calendars
 def run_training(log, only_workflow_acts, dropped_case_attr):
     random.seed(42)
     np.random.seed(42)

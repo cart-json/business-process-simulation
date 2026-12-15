@@ -87,6 +87,7 @@ def predict_processing_time(buffer):
         # scaler is made for a pair of proc and wait time. a 0-dummy is added for proc times.
         #pair = np.concatenate((np.zeros((1,1)), pred_scaled.reshape(1,1)), axis=1)
         pair = np.concatenate((pred_scaled.reshape(1,1), np.zeros((1,1))), axis=1)
+        # clipping at 0, time cant be negative
         proc_seconds = max(0, float(wtp.load_scalers()['target'].inverse_transform(pair)[0][0])) 
 
     hist.append((act_index, features))

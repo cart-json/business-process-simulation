@@ -12,7 +12,7 @@ from datetime import datetime
 import json
 import pickle
 
-simod_env = os.path.abspath('../../simod_env')
+simod_env = os.path.abspath('simod_env')
 
 
 sys.path.insert(0, '../event_logs')
@@ -49,7 +49,9 @@ def start_simod(config_name, folder, process_model_path = None):
         yaml.dump(config, file)
 
     # Java env for the split miner used by SIMOD
-    env = dict(os.environ, JAVA_HOME=simod_env + '/jre', PATH=simod_env + '/jre/bin:' + os.environ['PATH'], MPLBACKEND='Agg')
+    env = dict(os.environ, MPLBACKEND='Agg')
+    env['JAVA_HOME'] = simod_env + '/jre'
+    env['PATH'] = simod_env + '/jre/bin:' + os.environ['PATH']
 
     # simod needs own python env, because it uses other versions of packages
     command = 'ulimit -f 400000; ' + simod_env + '/venv/bin/simod --configuration ' + config_path + ' --output ' + folder + '/' + config_name

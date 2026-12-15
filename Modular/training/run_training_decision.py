@@ -36,7 +36,7 @@ from function_estimator_catboost_advanced import FunctionEstimator, ModelConfig
 
 dynamic_attributes = ['org:resource', 'case_elapsed_time']
 
-
+# trains one classifier per decision point on Stochastics net
 def replay_alignment_decisions(case_alignment: List[Any],
                                *,
                                im: Any,

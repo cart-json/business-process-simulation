@@ -13,6 +13,7 @@ from log_distance_measures.case_arrival_distribution import case_arrival_distrib
 
 IDS = EventLogIDs(case='case_id', activity='activity', start_time= 'start_time', end_time= 'end_time')
 
+# turns the real log into the usual format
 def from_real(df):
     relevant_columns = pd.DataFrame({'case_id': df['case:concept:name'], 'activity': df['concept:name'],
                                      'start_time': df['start_timestamp'].dt.tz_localize(None),
@@ -20,6 +21,7 @@ def from_real(df):
 
     return relevant_columns
 
+#reads simulated log in the usual format
 def load_sim(path):
     df = pd.read_csv(path, usecols=['case_id', 'activity', 'start_time', 'end_time'])
     df['start_time'] = pd.to_datetime(df['start_time'], format='mixed')
@@ -53,7 +55,7 @@ def l_traces(real_df, sim_df, n = 1000, seed = 0):
 
     return cost[rows, cols].mean()
 
-
+# percent of simulated cases with an observed variant, percent of reproduced variants, total number of variants 
 def variant_coverage(real_traces, sim_traces):
     real_variants = set(real_traces)
     sim_variants = set(sim_traces)
@@ -64,12 +66,14 @@ def variant_coverage(real_traces, sim_traces):
 
     return obs_cases, variants_reprod, len(sim_variants)
 
+# percent of test varaints that are not in the training variants, but simulated by the log
 def new_variants_reproduced(real_traces, sim_traces, train_traces):
     new_variants = set(real_traces) - set(train_traces)
     new_variants_reprod = len(new_variants & set(sim_traces)) / len(new_variants) * 100
 
     return new_variants_reprod
 
+# computes all relevant metrics for a log compared to the test log
 def all_metrics(real_df, sim_df, train_df):
     real_traces = traces(real_df)
     sim_traces = traces(sim_df)

@@ -133,12 +133,13 @@ def control_flow_loss(model, batch):
     logits = model(batch['act_shifted'], batch['role_shifted'], batch['res_shifted'], batch['cont_shifted'])
     return nn.functional.cross_entropy(logits.flatten(0, 1), batch['act_next'].flatten(), ignore_index=IGNORE)
 
+# loss for the resource model
 def resource_loss(model, batch):
     logits = model(batch['act_shifted'][:, :-1], batch['role_shifted'][:, :-1], batch['res_shifted'][:, :-1], batch['cont_shifted'][:, :-1], 
                    batch['act_current'])
     return nn.functional.cross_entropy(logits.flatten(0, 1), batch['resource_target'].flatten(), ignore_index=IGNORE)
 
-
+# loss for the interstart model
 def inter_start_model_loss(model, batch):
     out = model(batch['act_current'], batch['role_current'], batch['res_current'], batch['cont_inter_start'])
     n_components = (out.size(-1) - 1) // 3
@@ -148,6 +149,7 @@ def inter_start_model_loss(model, batch):
     mask = (batch['act_current'] != PAD).float()
     return inter_start_loss(means, variances, logits, gate_logit, batch['gap_target'], mask)
 
+#loss for the processing time model
 def processing_model_loss(model, batch):
     out = model(batch['act_current'], batch['role_current'], batch['res_current'], batch['cont_proc'])
     n_components = (out.size(-1) ) // 3
@@ -212,9 +214,10 @@ def train(name, model, loss_fn, train_loader, val_loader, lr, trial):
     model.load_state_dict(best_state)
     return model, best_loss
 
-
+# optuna search through hyperparameters
 def search(name, n_cont, sizes, loss_fn, train_loader, val_loader):
     best = {'loss': float('inf'), 'model': None, 'params': None}
+    # one trial: build and trains model with given params
     def objective(trial):
         params = {
             'ninp': trial.suggest_categorical('ninp', SEARCH_SPACE['ninp']),
@@ -253,7 +256,8 @@ def search(name, n_cont, sizes, loss_fn, train_loader, val_loader):
             best['model'] = model
 
     return best['model'], best['params']
-        
+
+# train/val split, scaling and data loading
 def prepare_data(log, only_workflow_acts, dropped_case_attr):
     random.seed(42)
     np.random.seed(42)
@@ -414,7 +418,7 @@ def prepare_data(log, only_workflow_acts, dropped_case_attr):
 
     return train_loader, val_loader, metadata
     
-
+# trains and saves all transformers and the arrival model
 def run_training(log, only_workflow_acts, dropped_case_attr):
     models_directory = 'models/' + log.lower() + ('_w' if only_workflow_acts else '')
     os.makedirs(models_directory, exist_ok=True)

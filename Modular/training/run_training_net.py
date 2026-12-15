@@ -45,6 +45,7 @@ def run_training_net(log, only_workflow_acts, dropped_case_attr, N):
     def controll_flow_loss(model, batch):
         logits = model(batch['act_shifted'], batch['role_shifted'], batch['res_shifted'], batch['cont_shifted'])
         mask = batch['cont_shifted'][..., -sizes[0]:]
+        # blocked activities get near zero probability
         logits = logits + torch.log(mask.clamp(min=1e-10))
 
         loss = nn.functional.cross_entropy(logits.flatten(0, 1), batch['act_next'].flatten(), ignore_index=IGNORE)

@@ -8,6 +8,8 @@ discovered_best_thresholds = {
     'bpi17_w': ('inductive', {'noise_threshold': 0.05}),
     'bpi12': ('split', {'epsilon': 0.0, 'eta': 0.0}),
     'bpi17': ('split', {'epsilon': 0.0, 'eta': 0.1}),
+    # just for testing the 100% fitness net:
+    # 'bpi17': ('inductive', {'noise_threshold': 0.0}),
 
 }
 
@@ -29,7 +31,7 @@ def discover_net(df_logs, log_key):
 
 
 
-
+# old: net discover by evaluation the net on precision and fitness
 def discover_best_net(df_logs, thresholds=(0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9)):
     all_real_activities = set(df_logs['concept:name'].unique())
     activity_case_counts = df_logs.groupby('concept:name')['case:concept:name'].nunique().to_dict()

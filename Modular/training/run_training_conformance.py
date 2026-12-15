@@ -72,7 +72,7 @@ def entropic_relevance_diff_loss(sdfa_pred, sdfa_target, eps=1e-9):
     return rel.mean()
 
 
-
+# cross entropy, the net mask is added to the logits
 def run_training_conformance(log, only_workflow_acts, dropped_case_attr, N):
     models_directory = 'models/' + log.lower() + ('_w' if only_workflow_acts else '')
     os.makedirs(models_directory, exist_ok=True)

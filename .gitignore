@@ -8,4 +8,6 @@ event_logs/*.pkl
 Agentsim/real_event_logs/
 Agentsim/simulated_data/
 Agentsim/repo/
+Simod/simod_env/
 *_backup/
+*/output_100%_fitness/

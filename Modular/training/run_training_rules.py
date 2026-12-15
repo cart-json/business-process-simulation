@@ -147,7 +147,7 @@ def run_training_rules(log, only_workflow_acts, dropped_case_attr, threshold):
             case['cont_shifted'] = torch.cat([case['cont_shifted'], mask[:len(case['act_next'])]], dim = -1)
 
     logic_loss = LocalLogicLoss(alpha)
-
+    # cross entropy; 
     def rules_loss(model, batch):
         cont_shifted = batch['cont_shifted'][..., :-sizes[0]]
         mask = batch['cont_shifted'][..., -sizes[0]:]

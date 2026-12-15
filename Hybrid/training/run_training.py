@@ -11,7 +11,8 @@ import tensorflow as tf
 from datetime import datetime
 import json
 import pickle
-
+from hyperopt import Trials, hp, fmin, STATUS_OK, STATUS_FAIL
+from hyperopt import tpe
 
 from itertools import product
 from lstm_models import build_model, default_callbacks
@@ -43,6 +44,7 @@ sys.path.insert(0, '../event_logs')
 from log_data import load_log, load_test_log
 
 
+# discovers decision trees, trains waiting and processing time lstms, discoveres resources,  
 def run_training(log, only_workflow_acts, dropped_case_attr):
     random.seed(42)
     np.random.seed(42)
@@ -208,24 +210,25 @@ def run_training(log, only_workflow_acts, dropped_case_attr):
 
     callbacks = default_callbacks()
 
-
+    # LSTM training and search partly from https://github.com/AdaptiveBProcess/DeepSimulator/blob/main/core_modules/times_allocator/times_model_optimizer.py
     #Searchspace for Hyperparameters
-    WINDOWS = [10]#[5, 10, 15]
-    L_Sizes = [50] #, 100]
-    ACTIVATIONS = ['tanh']#['selu', 'tanh']
+    WINDOWS = [5, 10, 15]
+    L_Sizes = [50, 100]
+    ACTIVATIONS = ['selu', 'tanh']
+    max_eval = 12
 
-    SEARCH_EPOCHS, SEARCH_PATIENCE = 50, 5
+    SEARCH_EPOCHS, SEARCH_PATIENCE = 20, 3
     FINAL_EPOCHS, FINAL_PATIENCE = 200, 15
     
     # builds and trains one LSTM
-    def fit(n_window, l_size, activation, X_feat_all, y_scaled, train, val, epochs, callbacks):
+    def fit(n_window, l_size, activation, X_feat_all, y_scaled, train, val, epochs, callbacks, batch_size = 32):
 
         X_a = X_act[:, -n_window:]
         X_f = X_feat_all[:, -n_window:]
 
         model = build_model(n_window, X_f.shape[2], VOCAB_SIZE, l_size, activation)
-        history = model.fit({'ac_input': X_a[train], 'features': X_f[train]}, y_scaled[train], 
-                            validation_data= ({'ac_input': X_a[val], 'features': X_f[val]}, y_scaled[val]), batch_size= 32, epochs = epochs, callbacks = callbacks, verbose =0)
+        history = model.fit({'ac_input': X_a[train], 'features': X_f[train]}, y_scaled[train], validation_data= ({'ac_input': X_a[val], 'features': X_f[val]}, y_scaled[val]), 
+                            batch_size= batch_size, epochs = epochs, callbacks = callbacks, verbose =0)
         val_loss = min(history.history['val_loss'])
         return model, min(history.history['val_loss'])
 
@@ -235,21 +238,42 @@ def run_training(log, only_workflow_acts, dropped_case_attr):
         train = train_mask & rows
         val = ~train_mask & rows
 
-        #short search  of all params
-        best = None
-        for n_window, l_size, activation in product(WINDOWS, L_Sizes, ACTIVATIONS):
-            model, val_loss = fit(n_window, l_size, activation, X_feat_all, y_scaled, train, val, SEARCH_EPOCHS, default_callbacks(SEARCH_PATIENCE, lr_patience = 3))
-            #print(n_window, l_size, activation, 'val loss:', round(val_loss, 5))
+        space = {'n_size': hp.choice('n_size', WINDOWS),
+                 'l_size': hp.choice('l_size', L_Sizes),
+                 'lstm_act': hp.choice('lstm_act', ACTIVATIONS)}
 
-            if not best or val_loss < best['val_loss']:
-                best = {'val_loss': val_loss, 'model': model, 'n_window': n_window, 'l_size' : l_size, 'activation': activation}
+        def exec_pipeline(trial_stg):
+            model, val_loss = fit(trial_stg['n_size'], trial_stg['l_size'], trial_stg['lstm_act'], X_feat_all, y_scaled, train, val, SEARCH_EPOCHS, default_callbacks(SEARCH_PATIENCE, 
+                                lr_patience = 3), batch_size = 256)
+            #print(trial_stg)
+            rsp = {'loss': val_loss, 'status': STATUS_OK}
+            #print("-- End of trial --")
+            return rsp
+        
+        bayes_trials = Trials()
+        best_output = None
+        best_parms = dict()
+        best_loss = 1
+
+        #short search  of all params
+        best = fmin(fn=exec_pipeline,
+                    space=space,
+                    algo=tpe.suggest,
+                    max_evals=max_eval,
+                    trials=bayes_trials,
+                    show_progressbar=False)
+
+        best_parms = {'n_window': WINDOWS[best['n_size']], 'l_size' : L_Sizes[best['l_size']], 'activation': ACTIVATIONS[best['lstm_act']]} 
+    
+        model, val_loss = fit(best_parms['n_window'], best_parms['l_size'], best_parms['activation'], X_feat_all, y_scaled, train, val, FINAL_EPOCHS, default_callbacks(FINAL_PATIENCE))
+        best_parms['model'] = model
+        best_parms['val_loss'] = val_loss
+
+
+        return best_parms
+
 
     
-        model, val_loss = fit(best['n_window'], best['l_size'], best['activation'], X_feat_all, y_scaled, train, val, FINAL_EPOCHS, default_callbacks(FINAL_PATIENCE))
-        best['model'] = model
-        best['val_loss'] = val_loss
-
-        return best
     wm_best = search(X_feat, y_wait_scaled, np.ones(len(X_act), dtype=bool))
     ptm_best = search(X_feat_proc, y_proc_scaled, ptm_row_mask)
     wm_model = wm_best['model']

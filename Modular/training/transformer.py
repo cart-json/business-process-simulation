@@ -114,13 +114,14 @@ class TransformerModel(nn.Module):
 
         return output
 
+# gamma uses snippets from https://github.com/shchur/ifl-tpp/blob/master/code/dpp/models/log_norm_mix.py
 def read_gamma_mixture(out, K, floors):
     raw_means, raw_variances, logits = out[..., :3 * K].chunk(3, dim=-1)
     means = nn.functional.softplus(raw_means) + floors[0]
     variance = nn.functional.softplus(raw_variances) + floors[1]
     return means, variance, logits
 
-# log likelyhood for gamma mixture p(x) = x^(k−1) · e^(−x/θ) / (θ^k · Γ(k))
+
 def gamma_mixture_probs(means, variance, logits, target):
     gammas = Gamma(means ** 2/ variance, means / variance)
     mixture = MixtureSameFamily(Categorical(logits = logits), gammas)
@@ -133,10 +134,12 @@ def processing_time_loss(means, variances, logits, target, mask):
 def inter_start_loss(means, variances, logits, gate_logit, target, mask):
     is_instant = (target <= instant_threshold_days).float()
     gate_bce = nn.functional.binary_cross_entropy_with_logits(gate_logit, is_instant, reduction= 'none')
-    gate_bce = (gate_bce * mask).sum() / mask.sum().clamp(min = 1)
 
+    #clamps avoid division by zero
+    gate_bce = (gate_bce * mask).sum() / mask.sum().clamp(min = 1)
     gamma_mask = mask * (1 - is_instant)
     log_mix = gamma_mixture_probs(means, variances, logits, target.clamp(min=1e-12))
+
     gamma_nll = -(log_mix * gamma_mask).sum() / gamma_mask.sum().clamp(min = 1)
 
     return gate_bce + gamma_nll

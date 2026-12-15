@@ -94,6 +94,7 @@ def predict_waiting_time(buffer):
     pred_scaled = predict_fn(X_act, X_feat).numpy()
     # scaler is made for a pair of proc and wait time. a 0-dummy is added for proc times.
     pair = np.concatenate((np.zeros((1,1)), pred_scaled.reshape(1,1)), axis=1)
+    # clipping at 0, time cant be negative
     wait_seconds = max(0, float(load_scalers()['target'].inverse_transform(pair)[0][1])) 
 
     hist.append((act_index, features))

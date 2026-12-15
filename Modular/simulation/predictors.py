@@ -37,6 +37,7 @@ epsilon = 1e-3
 beta_max = 2.0
 alpha = 0.1
 
+# loads all models
 class Predictors(object):
     def __init__(self, models_dir, metadata, variant):
         self.activity2idx = metadata['activity2idx']
@@ -67,6 +68,7 @@ class Predictors(object):
 
         self.variant = variant
 
+        # loading extra data, depending on the varant
         if variant == 'ngram':
             with open(models_dir + '/n_grams.pkl', 'rb') as file:
                 self.ngrams = pickle.load(file)
@@ -128,6 +130,7 @@ class Predictors(object):
         for column in columns:
             value = values[column]
             if column in ('st_wip', 'st_wip_prevstart'):
+                # clipping WIP to range seen in training
                 value = min(max(value, self.st_wip_bounds[0]), self.st_wip_bounds[1])
             elif column in ('st_task_wip', 'st_task_wip_prevstart'):
                 low, high = self.st_task_wip_bounds[activity]
@@ -175,6 +178,7 @@ class Predictors(object):
         elif self.variant == 'decisions':
             logits = self.decision_guidance(logits, activities, attributes, past_events)
         elif self.variant == 'net':
+            # give masked activites a near zero probability
             logits = logits + torch.log(net_masks[-1].clamp(min=1e-10))
 
         token = self.sample_index(logits)
@@ -182,6 +186,7 @@ class Predictors(object):
             return None
         return self.idx2activity[token]
 
+    # 'Decision' variant: adjust logots based on classifier
     def decision_guidance(self, logits, activities, attributes, past_events):
         if activities[-1] == BOS:
             last = 'BOS'
@@ -229,7 +234,7 @@ class Predictors(object):
                                          self.tensor(current_activities))[0, -1]
         candidate_ids = [self.resource2idx[name] for name in candidates]
         return candidates[self.sample_index(logits[candidate_ids])], role
-
+    # time until next activity starts
     def inter_start_seconds(self, activities, roles, resources, conts, prev_activity, activity):
         with torch.no_grad():
             out = self.inter_start_model(self.tensor(activities), self.tensor(roles), self.tensor(resources), self.tensor(conts, torch.float32))[0, -1]
@@ -246,7 +251,7 @@ class Predictors(object):
         return self.sample_gamma(means, variances, logits) * 86400
 
     
-
+    # processing time
     def processing_seconds(self, activities, roles, resources, conts, activity):
         if activity in self.zero_duration_activities:
             return 0
@@ -254,6 +259,6 @@ class Predictors(object):
             out = self.processing_model(self.tensor(activities), self.tensor(roles), self.tensor(resources), self.tensor(conts, torch.float32))[0, -1]
         n_components = (out.size(-1)) // 3
         means, variances, logits = read_gamma_mixture(out, n_components, processing_floors)
-
+        #removing gamma_eps added during training
         return max(0, self.sample_gamma(means, variances, logits) - gamma_eps) * 86400
     

@@ -7,6 +7,7 @@ from utility import Buffer, ParallelObject
 from datetime import timedelta
 from predictors import PAD, BOS
 
+# safeguard: a case ends after 200 events
 max_events = 200
 
 

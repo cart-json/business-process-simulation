@@ -8,7 +8,7 @@ from lifecycle_interval import to_interval_extended
 
 train_test_split = 0.8
 
-
+#splits cases by starttime; 80/20 training/test split
 def data_split(df):
     case_starts = df.groupby('case:concept:name')['start_timestamp'].min().sort_values()
     #case_ends = df.groupby('case:concept:name')['time:timestamp'].max().sort_values()
@@ -26,13 +26,15 @@ def data_split(df):
     return train_df, test_df
 
 
-
-def load_log(log, only_workflow_acts, dropped_case_attr, finished_only= True):
+# loads the training log, only_workflow_acts acts as worklow activity filter
+# finished_only means that only cases that finish before the split get into the training data
+# finished_only = False only for the arrival rase (otherwise the rate sees a drop in the end)
+def load_log(log, only_workflow_acts, dropped_case_attr, finished_only= True, path_start = '../event_logs/'):
     log = log.lower()
-    xes_path = '../event_logs/' + log + '.xes'
+    xes_path = path_start+ log + '.xes'
 
-    pickle_path_train = '../event_logs/' + log + '_train.pkl'
-    pickle_path_test = '../event_logs/' + log + '_test.pkl'
+    pickle_path_train = path_start + log + '_train.pkl'
+    pickle_path_test = path_start + log + '_test.pkl'
 
     if not os.path.exists(pickle_path_train):
         df = to_interval_extended(pm4py.read_xes(xes_path))
@@ -67,12 +69,12 @@ def load_log(log, only_workflow_acts, dropped_case_attr, finished_only= True):
             train_df[col] = numbers
     return train_df
 
-
-def load_test_log(log, only_workflow_acts, dropped_case_attr):
+# loads test log
+def load_test_log(log, only_workflow_acts, dropped_case_attr, path_start = '../event_logs/'):
     log = log.lower()
 
-    pickle_path_train = '../event_logs/' + log + '_train.pkl'
-    pickle_path_test = '../event_logs/' + log + '_test.pkl'
+    pickle_path_train = path_start + log + '_train.pkl'
+    pickle_path_test = path_start + log + '_test.pkl'
 
     test_df = pd.read_pickle(pickle_path_test)
 
