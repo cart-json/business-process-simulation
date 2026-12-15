@@ -29,16 +29,17 @@ All contain a jupyter notebook that runs the training simulation and evaluation.
 
 * in AgentSimulator source/train_test_split.py, add df_train_big = df_train after the two 'rename' lines (line 79), otherwise the run will fail
 
+```
+    cd Agentsim
+    git clone https://github.com/lukaskirchdorfer/AgentSimulator repo
+    python3.11 -m venv venv
+    venv/bin/pip install -r repo/requirements.txt
+```
 
 3. install Simod (if needed), see https://github.com/AutomatedProcessImprovement/Simod for Details. This Project uses Simod 5.2.1.
 Simods environment must be in the folder Simod/simod_env/venv
 
 
-```
-    cd Simod
-    python3.11 -m venv simod_env/venv
-    simod_env/venv/bin/pip install simod==5.2.1
-```
 
 Simod needs Java for its split miner, Unpack Java Runtime Env into Simod/simod_env/jre, I used Java 17(Simod asks for Java 1.8)
 
